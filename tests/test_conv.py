@@ -96,11 +96,17 @@ def test_IntegerConverter__convert_failure():
 @pytest.mark.parametrize(
     "inp, expected",
     [
+        pytest.param(["378.91.55.762"], False, id="multiple decimal points"),
+        pytest.param(["1.0", "2.3.4"], False, id="mixed with text"),
+        pytest.param(["."], False, id="no digits"),
+        pytest.param(["1 2.3"], False, id="internal space"),
+        pytest.param(["-.5"], True, id="no leading zero"),
         pytest.param(["1.0"], True, id="an float"),
         pytest.param(["-1.0"], True, id="a negative int"),
         pytest.param(["1."], True, id="a float (no trailing 0)"),
         pytest.param(["1"], True, id="an int (works ok)"),
         pytest.param(["1000.0"], True, id="thousand"),
+        pytest.param(["12,34,567.8"], True, id="Indian grouping"),
         pytest.param(["1,000.0"], True, id="financial thousand"),
         pytest.param([" 1,000.0 "], True, id="whitespace"),
         pytest.param(["-1,000.0 "], True, id="negative financial"),
@@ -135,10 +141,11 @@ def test_FloatConverter__convert(inp, expected):
     assert ic.convert(inp) == expected
 
 
-def test_FloatConverter__convert_failure():
+@pytest.mark.parametrize("value", ["nonsense", "378.91.55.762", ".", "1 2.3"])
+def test_FloatConverter__convert_failure(value):
     ic = FloatConverter()
     with pytest.raises(exc.UnconvertableValueException):
-        ic.convert("nonsense")
+        ic.convert(value)
 
 
 def casings(c):
